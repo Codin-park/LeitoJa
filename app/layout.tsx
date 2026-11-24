@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
-import { AppHeader } from "@/components/app-header";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -12,13 +12,14 @@ export const metadata: Metadata = {
   description: "Pedidos de vaga completos, com fonte, e uma fila de regulação ordenada por gravidade.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Escuro é o padrão; o claro fica salvo em cookie pelo botão de tema.
+  const light = (await cookies()).get("theme")?.value === "light";
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable} ${light ? "" : "dark"}`} suppressHydrationWarning>
       <body className="min-h-dvh font-sans antialiased">
-        <AppHeader />
-        <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 sm:px-6">{children}</main>
-        <Toaster position="top-center" />
+        {children}
+        <Toaster />
       </body>
     </html>
   );

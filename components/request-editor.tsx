@@ -2,24 +2,20 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Send, Trash2, X, CircleAlert } from "lucide-react";
+import { Check, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { NativeSelect } from "@/components/ui/native-select";
-import { ExamList, News2Panel, Panel, SectionTitle } from "./clinical";
+import { ExamList } from "./clinical";
+import { News2Compact } from "./monitor";
+import { Panel, SectionLabel } from "./page-head";
+import { PriorityBadge, PRIORITY_LABEL } from "./severity";
 import { SourceChip, type SegmentMap } from "./source-chip";
 import { discardDraft, sendRequest } from "@/app/actions/pedidos";
 import { BED_TYPES, SPECIALTIES, type Claim, type PendingItem, type Priority, type TransferRequest } from "@/lib/types";
 import type { News2Param } from "@/lib/news2";
+import { pad2 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const PRIORITIES: { v: Priority; label: string; hint: string }[] = [
-  { v: "P1", label: "P1", hint: "Emergência" },
-  { v: "P2", label: "P2", hint: "Urgente" },
-  { v: "P3", label: "P3", hint: "Prioritário" },
-  { v: "P4", label: "P4", hint: "Eletivo" },
-];
+const PRIORITIES: Priority[] = ["P1", "P2", "P3", "P4"];
 
 export function RequestEditor({ r, segments }: { r: TransferRequest; segments: SegmentMap }) {
   const router = useRouter();
@@ -57,149 +53,173 @@ export function RequestEditor({ r, segments }: { r: TransferRequest; segments: S
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-      <div className="min-w-0 space-y-4">
-        <div className="rounded-xl border border-dashed bg-surface px-4 py-3 text-sm text-muted-foreground">
-          Rascunho montado pela IA a partir do prontuário. <span className="text-foreground">Revise, edite o que precisar e envie.</span>
-          {rejected > 0 && ` ${rejected} afirmação(ões) foram descartadas por não terem fonte confirmada no prontuário.`}
-        </div>
+    <>
+      <div className="flex items-center gap-3.5 rounded-lg border border-dashed border-line2 px-4 py-3 text-muted-foreground max-[719px]:flex-col max-[719px]:items-start max-[719px]:gap-1.5">
+        <span className="font-mono text-[11px] tracking-[0.1em] whitespace-nowrap text-primary">GERADO PELA IA</span>
+        <span>
+          Rascunho montado a partir do prontuário. <span className="text-foreground">Revise, edite o que precisar e envie.</span>
+          {rejected > 0 &&
+            ` ${rejected} ${rejected > 1 ? "afirmações foram descartadas" : "afirmação foi descartada"} por não ter fonte confirmada no prontuário.`}
+        </span>
+      </div>
 
-        <Panel>
-          <SectionTitle>Motivo da transferência</SectionTitle>
-          <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className="bg-card text-[15px]" />
-          {r.reason_source && (
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              Fonte: <SourceChip sourceId={r.reason_source.source_id} quote={r.reason_source.quote} segments={segments} />
+      <div className="grid items-start gap-5 min-[1080px]:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <Panel className="gap-5">
+            <div className="flex flex-col gap-2.5">
+              <span className="label-mono">Motivo da transferência</span>
+              <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                rows={3}
+                className="field resize-y px-3.5 py-3 text-[15px] leading-[1.6]"
+                aria-label="Motivo da transferência"
+              />
+              {r.reason_source && (
+                <div className="flex items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-faint">
+                  FONTE <SourceChip sourceId={r.reason_source.source_id} quote={r.reason_source.quote} segments={segments} />
+                </div>
+              )}
             </div>
-          )}
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1.5">
-              <span className="text-xs font-medium text-muted-foreground">Especialidade</span>
-              <NativeSelect value={specialty} onChange={(e) => setSpecialty(e.target.value)}>
-                {SPECIALTIES.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </NativeSelect>
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-xs font-medium text-muted-foreground">Tipo de leito</span>
-              <NativeSelect value={bedType} onChange={(e) => setBedType(e.target.value)}>
-                {BED_TYPES.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </NativeSelect>
-            </label>
-          </div>
-          <div className="mt-4 space-y-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Prioridade {r.priority && `(sugerida pela IA: ${r.priority})`}</span>
-            <div role="radiogroup" className="grid grid-cols-4 gap-1.5">
-              {PRIORITIES.map((p) => (
-                <button
-                  key={p.v}
-                  type="button"
-                  role="radio"
-                  aria-checked={priority === p.v}
-                  onClick={() => setPriority(p.v)}
-                  className={cn(
-                    "rounded-lg border bg-card px-2 py-2 text-left transition-colors hover:border-foreground/30",
-                    priority === p.v && "border-foreground bg-foreground text-background hover:border-foreground",
-                  )}
-                >
-                  <div className="text-sm font-semibold">{p.label}</div>
-                  <div className={cn("text-[11px]", priority === p.v ? "text-background/70" : "text-muted-foreground")}>{p.hint}</div>
-                </button>
-              ))}
-            </div>
-            {r.priority_rationale && <p className="text-xs text-muted-foreground">{r.priority_rationale}</p>}
-          </div>
-        </Panel>
 
-        <Panel>
-          <SectionTitle aside={<span className="text-xs text-muted-foreground">cada frase tem fonte</span>}>Resumo clínico</SectionTitle>
-          <ul className="space-y-2">
+            <div className="grid grid-cols-1 gap-3 min-[720px]:grid-cols-2">
+              <label className="flex flex-col gap-2">
+                <span className="label-mono">Especialidade</span>
+                <select value={specialty} onChange={(e) => setSpecialty(e.target.value)} className="field h-[42px] px-2.5 text-[14.5px]">
+                  {SPECIALTIES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-2">
+                <span className="label-mono">Tipo de leito</span>
+                <select value={bedType} onChange={(e) => setBedType(e.target.value)} className="field h-[42px] px-2.5 text-[14.5px]">
+                  {BED_TYPES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <span className="label-mono">
+                Prioridade {r.priority && <span className="text-faint">· sugerida pela IA: {r.priority}</span>}
+              </span>
+              <div role="radiogroup" aria-label="Prioridade" className="grid grid-cols-2 gap-2 min-[720px]:grid-cols-4">
+                {PRIORITIES.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    role="radio"
+                    aria-checked={priority === p}
+                    onClick={() => setPriority(p)}
+                    className={cn(
+                      "flex flex-col items-start gap-1.5 rounded-lg border p-3 text-left transition-colors hover:border-line2",
+                      priority === p ? "border-primary bg-primary-soft hover:border-primary" : "border-line bg-transparent",
+                    )}
+                  >
+                    <PriorityBadge priority={p} className="py-0.5 px-[7px]" />
+                    <span className="font-mono text-[10.5px] tracking-[0.1em] text-muted-foreground">{PRIORITY_LABEL[p]}</span>
+                  </button>
+                ))}
+              </div>
+              {r.priority_rationale && <p className="text-[13px] text-muted-foreground">{r.priority_rationale}</p>}
+            </div>
+          </Panel>
+
+          <Panel className="gap-2.5">
+            <SectionLabel aside={<span className="font-mono text-[11px] text-faint">cada frase tem fonte</span>}>Resumo clínico</SectionLabel>
             {claims.map((c, i) => (
-              <li key={i} className="group flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <Textarea
+              <div key={i} className="group -mx-1.5 flex items-start gap-2 rounded-lg p-1.5 transition-colors hover:bg-panel2">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <textarea
                     value={c.text}
                     onChange={(e) => updateClaim(i, e.target.value)}
                     rows={1}
-                    className="min-h-0 resize-none border-transparent bg-transparent px-2 py-1.5 text-[15px] shadow-none hover:border-input focus-visible:border-ring focus-visible:bg-card [field-sizing:content]"
+                    aria-label={`Afirmação ${i + 1}`}
+                    className="w-full resize-none rounded-md border border-transparent bg-transparent px-2 py-[5px] text-[15px] leading-[1.55] text-foreground outline-none [field-sizing:content] focus-visible:border-primary focus-visible:bg-background"
                   />
-                  <div className="flex items-center gap-2 px-2">
+                  <div className="flex items-center gap-2.5 px-2">
                     <SourceChip sourceId={c.source_id} quote={c.quote} segments={segments} />
-                    {c.edited && <span className="text-[11px] text-muted-foreground italic">editado</span>}
+                    {c.edited && <span className="font-mono text-[10.5px] tracking-[0.08em] text-sev-medio">EDITADO</span>}
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
+                <button
+                  type="button"
+                  title="Remover afirmação"
                   aria-label="Remover afirmação"
-                  className="mt-1 opacity-60 group-hover:opacity-100"
                   onClick={() => setClaims((cs) => cs.filter((_, j) => j !== i))}
+                  className="mt-1 grid size-7 shrink-0 place-items-center rounded-md text-faint transition-colors hover:bg-line hover:text-foreground"
                 >
-                  <X />
-                </Button>
-              </li>
+                  <X className="size-3.5" />
+                </button>
+              </div>
             ))}
-          </ul>
-        </Panel>
+          </Panel>
 
-        <Panel>
-          <SectionTitle>Exames relevantes</SectionTitle>
-          <ExamList exams={r.relevant_exams} segments={segments} />
-        </Panel>
-      </div>
+          <Panel className="gap-2.5">
+            <span className="label-mono">Exames relevantes</span>
+            <ExamList exams={r.relevant_exams}>{(e) => <SourceChip sourceId={e.source_id} quote="" segments={segments} align="end" />}</ExamList>
+          </Panel>
+        </div>
 
-      <div className="space-y-4">
-        <Panel className="lg:sticky lg:top-20">
-          <SectionTitle aside={openItems > 0 && <span className="flex items-center gap-1 text-xs font-medium"><CircleAlert className="size-3.5" />{openItems} em aberto</span>}>
-            Antes de enviar
-          </SectionTitle>
-          {items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">A IA não encontrou pendências.</p>
-          ) : (
-            <ul className="space-y-1">
-              {items.map((it, i) => (
-                <li key={i}>
-                  <label className="flex cursor-pointer gap-2.5 rounded-lg p-1.5 text-sm hover:bg-surface">
-                    <input
-                      type="checkbox"
-                      checked={it.resolved}
-                      onChange={(e) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, resolved: e.target.checked } : x)))}
-                      className="mt-0.5 size-4 shrink-0 accent-foreground"
-                    />
-                    <span className={cn(it.resolved && "text-muted-foreground line-through")}>
-                      <span className="font-medium">{it.item}</span>
-                      <span className="block text-xs text-muted-foreground">{it.why}</span>
+        <aside className="flex flex-col gap-3 min-[1080px]:sticky min-[1080px]:top-[76px]">
+          <div className="flex flex-col gap-3 rounded-[10px] border bg-card p-[18px]">
+            <SectionLabel
+              aside={openItems > 0 && <span className="font-mono text-[11px] tracking-[0.08em] text-sev-medio">{pad2(openItems)} EM ABERTO</span>}
+            >
+              Antes de enviar
+            </SectionLabel>
+            {items.length === 0 ? (
+              <p className="text-muted-foreground">A IA não encontrou pendências.</p>
+            ) : (
+              <div className="-mx-2 flex flex-col">
+                {items.map((it, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={it.resolved}
+                    onClick={() => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, resolved: !x.resolved } : x)))}
+                    className="flex items-start gap-3 rounded-lg px-2 py-[9px] text-left transition-colors hover:bg-panel2"
+                  >
+                    <span
+                      className={cn(
+                        "mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-[4px] border-[1.5px] text-primary-foreground",
+                        it.resolved ? "border-primary bg-primary" : "border-sev-medio bg-transparent",
+                      )}
+                    >
+                      {it.resolved && <Check className="size-3" strokeWidth={3} />}
                     </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-4 space-y-2 border-t pt-4">
-            <Button size="lg" className="h-11 w-full text-[15px]" onClick={send} disabled={pending || !reason.trim()}>
-              <Send /> Enviar para a central
-            </Button>
-            {openItems > 0 && <p className="text-center text-xs text-muted-foreground">A central verá as {openItems} pendência(s) em aberto.</p>}
-            <Button variant="ghost" className="w-full text-muted-foreground" onClick={discard} disabled={pending}>
-              <Trash2 /> Descartar rascunho
-            </Button>
+                    <span className={cn("flex flex-col gap-px", it.resolved && "opacity-55")}>
+                      <span className={cn("font-medium", it.resolved && "line-through")}>{it.item}</span>
+                      <span className="text-[12.5px] text-muted-foreground">{it.why}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-col gap-1.5 border-t pt-3.5">
+              <button
+                onClick={send}
+                disabled={pending || !reason.trim()}
+                className="flex h-[46px] items-center justify-center gap-2 rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-45"
+              >
+                <Send className="size-4" /> Enviar para a central
+              </button>
+              {openItems > 0 && <p className="text-center text-[12.5px] text-muted-foreground">A central verá as pendências em aberto.</p>}
+              <button
+                onClick={discard}
+                disabled={pending}
+                className="flex h-[38px] items-center justify-center gap-2 rounded-lg text-[13.5px] text-muted-foreground transition-colors hover:bg-panel2 hover:text-foreground disabled:opacity-50"
+              >
+                <Trash2 className="size-3.5" /> Descartar rascunho
+              </button>
+            </div>
           </div>
-        </Panel>
-
-        <Panel>
-          <SectionTitle>NEWS2</SectionTitle>
-          <News2Panel
-            score={r.news2_score}
-            band={r.news2_band}
-            params={breakdown?.params ?? []}
-            measuredAt={(r.vitals_snapshot as { measuredAt?: string }).measuredAt}
-            segments={segments}
-          />
-        </Panel>
+          <News2Compact score={r.news2_score} band={r.news2_band} params={breakdown?.params ?? []} />
+        </aside>
       </div>
-    </div>
+    </>
   );
 }

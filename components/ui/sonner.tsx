@@ -1,44 +1,32 @@
 "use client"
 
-
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+const dot = (cls: string) => <span className={`size-[7px] rounded-full ${cls}`} />
+
+/** Toast "sala de controle": topo central, painel com borda accent e um ponto. */
 const Toaster = ({ ...props }: ToasterProps) => {
-  const theme = "light"
-
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
-      className="toaster group"
+      position="top-center"
+      offset={68}
+      mobileOffset={68}
       icons={{
-        success: (
-          <CircleCheckIcon className="size-4" />
-        ),
-        info: (
-          <InfoIcon className="size-4" />
-        ),
-        warning: (
-          <TriangleAlertIcon className="size-4" />
-        ),
-        error: (
-          <OctagonXIcon className="size-4" />
-        ),
-        loading: (
-          <Loader2Icon className="size-4 animate-spin" />
-        ),
+        success: dot("bg-primary"),
+        info: dot("bg-primary"),
+        warning: dot("bg-sev-medio"),
+        error: dot("bg-sev-alto"),
+        loading: dot("bg-primary animate-lj-pulse"),
       }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
-        } as React.CSSProperties
-      }
       toastOptions={{
+        unstyled: true,
         classNames: {
-          toast: "cn-toast",
+          toast:
+            "flex w-full items-center gap-2.5 rounded-lg border border-primary bg-panel2 px-4 py-[11px] font-sans text-sm text-foreground shadow-pop",
+          error: "border-sev-alto",
+          icon: "flex items-center",
+          title: "font-normal",
+          description: "text-muted-foreground",
         },
       }}
       {...props}

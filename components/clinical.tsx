@@ -1,129 +1,46 @@
-import { Card } from "@/components/ui/card";
-import { SourceChip, type SegmentMap } from "./source-chip";
-import { News2Badge, bandLabel } from "./severity";
-import type { News2Param } from "@/lib/news2";
-import type { Claim, News2Band, PatientRecord, RelevantExam } from "@/lib/types";
-import { ageFrom, fmtDateTime, timeAgo } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import type { PatientRecord, RelevantExam } from "@/lib/types";
+import { ageFrom, fmtStamp, timeAgo } from "@/lib/format";
 
-export function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
+/** Caixa LEITO 84×84 + nome 32px + meta + diagnóstico principal. */
+export function PatientHeader({ record, hospital, aside }: { record: PatientRecord; hospital?: string; aside?: React.ReactNode }) {
+  const p = record.patient;
+  const main = record.conditions.find((c) => c.category === "diagnostico-principal");
   return (
-    <div className="mb-2.5 flex items-baseline justify-between gap-2">
-      <h3 className="text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">{children}</h3>
+    <div className="flex flex-wrap items-end gap-[22px]">
+      <div className="flex size-[84px] shrink-0 flex-col items-center justify-center rounded-[10px] border bg-card">
+        <span className="font-mono text-[10px] tracking-[0.1em] text-faint">LEITO</span>
+        <span className="font-mono text-[26px] leading-[1.1] font-medium">{record.bed_label}</span>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h1 className="text-[32px] leading-[1.1] font-medium tracking-[-0.025em]">{p.name[0].text}</h1>
+        <span className="text-muted-foreground">
+          {ageFrom(p.birthDate)} anos · {p.gender === "female" ? "Feminino" : "Masculino"}
+          {hospital ? ` · ${hospital}` : ""} · internado {timeAgo(record.admitted_at)}
+        </span>
+        {main && <span className="font-medium">{main.code.text}</span>}
+      </div>
       {aside}
     </div>
   );
 }
 
-export function PatientLine({ record, hospital }: { record: PatientRecord; hospital?: string }) {
-  const p = record.patient;
-  const main = record.conditions.find((c) => c.category === "diagnostico-principal");
+/** Lista de exames (nome, valor mono, data mono à direita). */
+export function ExamList({ exams, children }: { exams: RelevantExam[]; children?: (e: RelevantExam) => React.ReactNode }) {
+  if (!exams.length) return <p className="text-muted-foreground">Nenhum exame selecionado.</p>;
   return (
-    <div className="min-w-0">
-      <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{p.name[0].text}</h1>
-      <p className="mt-0.5 text-sm text-muted-foreground">
-        {ageFrom(p.birthDate)} anos · {p.gender === "male" ? "Masc." : "Fem."} · Leito {record.bed_label}
-        {hospital ? ` · ${hospital}` : ""}
-      </p>
-      {main && <p className="mt-1 text-sm font-medium">{main.code.text}</p>}
-    </div>
-  );
-}
-
-export function ClaimList({ claims, segments }: { claims: Claim[]; segments: SegmentMap }) {
-  return (
-    <ul className="space-y-2">
-      {claims.map((c, i) => (
-        <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed">
-          <span className="mt-2.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" />
-          <span>
-            {c.text} <SourceChip sourceId={c.source_id} quote={c.quote} segments={segments} className="ml-0.5" />
-            {c.edited && <span className="ml-1.5 text-[11px] text-muted-foreground italic">editado pelo médico</span>}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function News2Panel({
-  score,
-  band,
-  params,
-  measuredAt,
-  segments,
-}: {
-  score: number | null;
-  band: News2Band | null;
-  params: News2Param[];
-  measuredAt?: string;
-  segments: SegmentMap;
-}) {
-  if (score === null || !band) {
-    return <p className="text-sm text-muted-foreground">Sinais vitais incompletos — NEWS2 não calculável.</p>;
-  }
-  const stale = measuredAt && Date.now() - new Date(measuredAt).getTime() > 6 * 3600_000;
-  return (
-    <div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-3xl font-semibold tabular-nums">{score}</span>
-        <div className="flex flex-col">
-          <News2Badge score={score} band={band} className="w-fit" />
-          <span className="mt-0.5 text-xs text-muted-foreground">{bandLabel(band)} · calculado pelo sistema</span>
-        </div>
-      </div>
-      {measuredAt && (
-        <p className={cn("mt-2 text-xs", stale ? "font-medium text-foreground" : "text-muted-foreground")}>
-          Sinais de {fmtDateTime(measuredAt)} ({timeAgo(measuredAt)}){stale ? " · desatualizados" : ""}
-        </p>
-      )}
-      <ul className="mt-3 divide-y rounded-lg border">
-        {params.map((p) => (
-          <li key={p.key} className="flex items-center gap-2 px-3 py-1.5 text-sm">
-            <span className="flex-1 text-muted-foreground">{p.label}</span>
-            <span className="font-medium tabular-nums">{p.value}</span>
-            {p.source_id && segments[p.source_id] && (
-              <SourceChip sourceId={p.source_id} quote="" segments={segments} className="px-1 [&>span]:hidden" />
-            )}
-            <span
-              className={cn(
-                "grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular-nums",
-                p.points === 0 && "text-muted-foreground",
-                p.points === 1 && "bg-sev-baixo-bg text-sev-baixo",
-                p.points === 2 && "bg-sev-medio-bg text-sev-medio",
-                p.points === 3 && "bg-sev-alto text-white",
-              )}
-              title={`${p.points} ponto(s)`}
-            >
-              {p.points}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function ExamList({ exams, segments }: { exams: RelevantExam[]; segments: SegmentMap }) {
-  if (!exams.length) return <p className="text-sm text-muted-foreground">Nenhum exame selecionado.</p>;
-  return (
-    <div className="divide-y rounded-lg border bg-card">
+    <div className="border-t">
       {exams.map((e) => (
-        <div key={e.source_id} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
-          <div className="min-w-0">
-            <div className="font-medium">{e.name}</div>
-            <div className="text-muted-foreground">{e.value}</div>
+        <div key={e.source_id} className="flex justify-between gap-4 border-b py-3">
+          <div className="flex min-w-0 flex-col">
+            <span className="font-medium">{e.name}</span>
+            <span className="font-mono text-[13px] text-muted-foreground">{e.value}</span>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-1">
-            <span className="text-xs text-muted-foreground tabular-nums">{fmtDateTime(e.datetime)}</span>
-            <SourceChip sourceId={e.source_id} quote="" segments={segments} />
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">{fmtStamp(e.datetime)}</span>
+            {children?.(e)}
           </div>
         </div>
       ))}
     </div>
   );
-}
-
-export function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <Card className={cn("gap-0 p-4 shadow-none sm:p-5", className)}>{children}</Card>;
 }

@@ -1,12 +1,10 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Clock, CircleAlert } from "lucide-react";
-import { News2Badge, PriorityBadge, StatusBadge } from "./severity";
-import { TimeAgo } from "./time-ago";
+import { PriorityBadge, PRIORITY_LABEL, STATUS_LABEL } from "./severity";
+import { News2Bars, News2Readout, VitalsRow, cardBorder } from "./monitor";
+import { Elapsed } from "./time-ago";
 import { cn } from "@/lib/utils";
-import type { Priority, News2Band, RequestStatus, Claim } from "@/lib/types";
+import type { News2Param } from "@/lib/news2";
+import type { Priority, News2Band, RequestStatus } from "@/lib/types";
 
 export type QueueItem = {
   id: string;
@@ -14,86 +12,97 @@ export type QueueItem = {
   priority: Priority | null;
   news2_score: number | null;
   news2_band: News2Band | null;
+  params: News2Param[];
   sent_at: string | null;
   decided_at: string | null;
   specialty: string | null;
   bed_type: string | null;
-  short_summary: Claim[];
+  line: string;
   open_pending: number;
   patient_name: string;
   patient_age: number;
+  patient_sex: "M" | "F";
   origin: string;
 };
 
-const EDGE: Record<string, string> = {
-  P1: "before:bg-sev-alto",
-  P2: "before:bg-sev-medio",
-  P3: "before:bg-sev-baixo",
-  P4: "before:bg-border",
-};
-
-export function QueueList({ items, empty }: { items: QueueItem[]; empty: string }) {
-  const seen = useRef<Set<string> | null>(null);
-  const [fresh, setFresh] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    const ids = new Set(items.map((i) => i.id));
-    if (seen.current) {
-      const n = new Set([...ids].filter((id) => !seen.current!.has(id)));
-      if (n.size) setFresh(n);
-    }
-    seen.current = ids;
-  }, [items]);
-
-  if (!items.length) return <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">{empty}</div>;
+export function QueueList({ items, empty }: { items: QueueItem[]; empty: { title: string; sub: string } }) {
+  if (!items.length) return <QueueEmpty {...empty} />;
 
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
-      {items.map((it) => (
-        <li key={it.id} className={cn(fresh.has(it.id) && "animate-arrive")}>
-          <Link
-            href={`/central/pedidos/${it.id}`}
-            className={cn(
-              "relative flex h-full flex-col overflow-hidden rounded-xl border bg-card p-4 pl-5 transition-all hover:border-foreground/25 hover:shadow-sm",
-              "before:absolute before:inset-y-0 before:left-0 before:w-1",
-              EDGE[it.priority ?? "P4"],
-              fresh.has(it.id) && "ring-2 ring-foreground/15",
-            )}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <PriorityBadge priority={it.priority} />
-              <News2Badge score={it.news2_score} band={it.news2_band} />
-              {it.status !== "enviado" && <StatusBadge status={it.status} />}
-              {it.sent_at && it.status === "enviado" && (
-                <span className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-                  <Clock className="size-3.5" />
-                  <TimeAgo iso={it.sent_at} prefix="aguardando " />
-                </span>
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3 min-[720px]:grid-cols-[repeat(auto-fill,minmax(360px,1fr))]">
+      {items.map((it) => {
+        const waiting = it.status === "enviado";
+        return (
+          <li key={it.id} className="animate-lj-in">
+            <Link
+              href={`/central/pedidos/${it.id}`}
+              className={cn(
+                "flex h-full flex-col gap-4 rounded-[10px] border bg-card p-[18px] text-foreground transition-colors hover:border-line2 hover:bg-panel2",
+                cardBorder(it.news2_band),
               )}
-            </div>
-            <div className="mt-3">
-              <div className="font-semibold">
-                {it.patient_name} <span className="font-normal text-muted-foreground">· {it.patient_age} anos</span>
+            >
+              <div className="flex w-full items-center gap-2.5">
+                <PriorityBadge priority={it.priority} />
+                <span
+                  className={cn(
+                    "font-mono text-[11px] tracking-[0.1em] uppercase",
+                    waiting || it.status === "negado" ? "text-muted-foreground" : "text-primary",
+                  )}
+                >
+                  {waiting ? (it.priority ? PRIORITY_LABEL[it.priority] : "") : STATUS_LABEL[it.status]}
+                </span>
+                {it.sent_at && (
+                  <span className={cn("ml-auto font-mono text-[13px]", waiting ? "text-foreground" : "text-muted-foreground")} title="Tempo de espera">
+                    <Elapsed from={it.sent_at} to={it.decided_at} />
+                  </span>
+                )}
               </div>
-              <div className="text-sm text-muted-foreground">
-                {it.origin} → <span className="text-foreground">{it.specialty}</span> · {it.bed_type}
+
+              <div className="flex flex-col gap-[3px]">
+                <span className="text-[19px] font-medium tracking-[-0.01em]">{it.patient_name}</span>
+                <span className="text-[13px] text-muted-foreground">
+                  {it.patient_age}a · {it.patient_sex} · {it.origin}
+                </span>
+                <span className="text-[13px]">
+                  → {it.specialty} · {it.bed_type}
+                </span>
               </div>
-            </div>
-            <ul className="mt-3 space-y-1 border-t pt-3 text-sm leading-snug">
-              {it.short_summary.slice(0, 5).map((l, i) => (
-                <li key={i} className="line-clamp-1">
-                  {l.text}
-                </li>
-              ))}
-            </ul>
-            {it.open_pending > 0 && (
-              <div className="mt-3 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                <CircleAlert className="size-3.5" /> {it.open_pending} pendência(s) em aberto
+
+              <div className="flex w-full items-end justify-between">
+                <News2Readout score={it.news2_score} band={it.news2_band} size={64} />
+                {it.params.length > 0 && <News2Bars params={it.params} size="md" legend />}
               </div>
-            )}
-          </Link>
-        </li>
-      ))}
+
+              {it.params.length > 0 && <VitalsRow params={it.params} />}
+
+              <span className="text-[13px] leading-[1.45] text-muted-foreground">
+                {it.line}{" "}
+                {it.open_pending > 0 && (
+                  <span className="text-primary">
+                    {it.open_pending} {it.open_pending > 1 ? "pendências" : "pendência"}
+                  </span>
+                )}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** Fila vazia: "flatline" com ponto pulsante. */
+export function QueueEmpty({ title, sub }: { title: string; sub: string }) {
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-[10px] border border-dashed border-line2 px-6 py-16 text-center">
+      <div className="flex w-[min(420px,100%)] items-center" aria-hidden>
+        <span className="h-px flex-1 bg-line2" />
+        <span className="size-2 animate-lj-pulse rounded-full bg-primary" />
+        <span className="h-px flex-1 bg-line2" />
+      </div>
+      <span className="font-mono text-[56px] leading-none font-medium text-line2">00</span>
+      <span className="font-mono text-xs tracking-[0.1em]">{title}</span>
+      <span className="text-[13.5px] text-muted-foreground">{sub}</span>
+    </div>
   );
 }

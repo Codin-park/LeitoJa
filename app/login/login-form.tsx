@@ -1,34 +1,70 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { signIn, type LoginState } from "@/app/actions/auth";
 
-const field =
-  "h-11 w-full rounded-lg border border-input bg-card px-3 text-[15px] outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40";
+export type DemoAccount = { label: string; sub: string; email: string; password: string };
 
-export function LoginForm() {
+const input = "field h-[46px] px-3.5 text-[15px]";
+
+export function LoginForm({ demo = [] }: { demo?: DemoAccount[] }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(signIn, {});
+  const form = useRef<HTMLFormElement>(null);
+
+  function loginAs(d: DemoAccount) {
+    const f = form.current;
+    if (!f) return;
+    (f.elements.namedItem("email") as HTMLInputElement).value = d.email;
+    (f.elements.namedItem("password") as HTMLInputElement).value = d.password;
+    f.requestSubmit();
+  }
+
   return (
-    <form action={action} className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
-      <label className="block space-y-1.5">
-        <span className="text-sm font-medium">E-mail</span>
-        <input name="email" type="email" autoComplete="email" required defaultValue={state.email} className={field} />
-      </label>
-      <label className="block space-y-1.5">
-        <span className="text-sm font-medium">Senha</span>
-        <input name="password" type="password" autoComplete="current-password" required className={field} />
-      </label>
-      {state.error && (
-        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {state.error}
-        </p>
+    <>
+      <form ref={form} action={action} className="flex flex-col gap-4">
+        <label className="flex flex-col gap-2">
+          <span className="label-mono">E-mail</span>
+          <input name="email" type="email" autoComplete="email" required defaultValue={state.email} placeholder="nome@hospital.gov.br" className={input} />
+        </label>
+        <label className="flex flex-col gap-2">
+          <span className="label-mono">Senha</span>
+          <input name="password" type="password" autoComplete="current-password" required placeholder="••••••••" className={input} />
+        </label>
+        {state.error && (
+          <p role="alert" className="rounded-lg border border-sev-alto-line px-3.5 py-2.5 text-sm text-sev-alto">
+            {state.error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={pending}
+          className="mt-1.5 flex h-[46px] items-center justify-center gap-2 rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+        >
+          {pending && <Loader2 className="size-4 animate-spin" />}
+          Entrar
+        </button>
+      </form>
+
+      {demo.length > 0 && (
+        <div className="flex flex-col gap-3 border-t pt-[22px]">
+          <span className="label-mono">Contas de demonstração</span>
+          <div className="grid grid-cols-2 gap-2">
+            {demo.map((d) => (
+              <button
+                key={d.email}
+                type="button"
+                disabled={pending}
+                onClick={() => loginAs(d)}
+                className="flex flex-col items-start gap-0.5 rounded-lg border bg-background px-3.5 py-3 text-left transition-colors hover:border-line2"
+              >
+                <span className="font-semibold">{d.label}</span>
+                <span className="text-[12.5px] text-muted-foreground">{d.sub}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       )}
-      <Button type="submit" size="lg" className="h-11 w-full text-[15px]" disabled={pending}>
-        {pending && <Loader2 className="animate-spin" />}
-        Entrar
-      </Button>
-    </form>
+    </>
   );
 }
