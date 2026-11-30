@@ -3,41 +3,49 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { answerComplement } from "@/app/actions/pedidos";
+import { cn } from "@/lib/utils";
 
 export function ComplementReply({ id, question }: { id: string; question: string }) {
   const router = useRouter();
   const [answer, setAnswer] = useState("");
   const [pending, start] = useTransition();
+  const ready = !!answer.trim() && !pending;
+
+  function submit() {
+    if (!ready) return;
+    start(async () => {
+      const res = await answerComplement(id, answer);
+      if (res.ok) {
+        toast.success("Resposta enviada à central");
+        setAnswer("");
+      } else toast.error(res.error);
+      router.refresh();
+    });
+  }
+
   return (
-    <div className="rounded-xl bg-foreground p-4 text-background sm:p-5">
-      <p className="text-xs font-medium tracking-wide text-background/70 uppercase">A central pediu um complemento</p>
-      <p className="mt-1.5 text-[15px] font-medium">“{question}”</p>
-      <Textarea
+    <div className="flex flex-col gap-3 rounded-[10px] border border-primary bg-primary-soft p-[18px]">
+      <span className="font-mono text-[11px] tracking-[0.1em] text-primary">A CENTRAL PEDIU COMPLEMENTO</span>
+      <p className="text-base leading-normal">“{question}”</p>
+      <textarea
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}
         rows={3}
-        placeholder="Escreva a resposta para a central…"
-        className="mt-3 border-background/20 bg-background text-foreground"
+        placeholder="Sua resposta para a central"
+        aria-label="Resposta para a central"
+        className="field resize-y px-3.5 py-3 text-[15px] leading-[1.55]"
       />
-      <div className="mt-3 flex justify-end">
-        <Button
-          variant="secondary"
-          disabled={pending || !answer.trim()}
-          onClick={() =>
-            start(async () => {
-              const res = await answerComplement(id, answer);
-              if (res.ok) toast.success("Resposta enviada. O pedido voltou para a fila.");
-              else toast.error(res.error);
-              router.refresh();
-            })
-          }
-        >
-          Responder e reenviar
-        </Button>
-      </div>
+      <button
+        onClick={submit}
+        aria-disabled={!ready}
+        className={cn(
+          "h-[42px] self-end rounded-lg bg-primary px-[18px] text-sm font-semibold text-primary-foreground transition-opacity",
+          ready ? "hover:opacity-90" : "cursor-not-allowed opacity-50",
+        )}
+      >
+        {pending ? "Enviando…" : "Responder e reenviar"}
+      </button>
     </div>
   );
 }

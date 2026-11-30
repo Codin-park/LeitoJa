@@ -1,36 +1,41 @@
 import { cn } from "@/lib/utils";
 import type { News2Band, Priority, RequestStatus } from "@/lib/types";
 
-const BAND = {
-  alto: { label: "Risco alto", cls: "bg-sev-alto-bg text-sev-alto ring-sev-alto/25", dot: "bg-sev-alto" },
-  medio: { label: "Risco médio", cls: "bg-sev-medio-bg text-sev-medio ring-sev-medio/25", dot: "bg-sev-medio" },
-  baixo: { label: "Risco baixo", cls: "bg-sev-baixo-bg text-sev-baixo ring-sev-baixo/25", dot: "bg-sev-baixo" },
-} as const;
-
-export function News2Badge({ score, band, className }: { score: number | null; band: News2Band | null; className?: string }) {
-  if (score === null || !band) return <span className="text-xs text-muted-foreground">NEWS2 —</span>;
-  const b = BAND[band];
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset tabular-nums", b.cls, className)}>
-      <span className={cn("size-1.5 rounded-full", b.dot)} />
-      NEWS2 {score}
-    </span>
-  );
-}
-
-const PRIO: Record<Priority, { label: string; cls: string }> = {
-  P1: { label: "P1 · Emergência", cls: "bg-sev-alto text-white" },
-  P2: { label: "P2 · Urgente", cls: "bg-sev-medio text-white" },
-  P3: { label: "P3 · Prioritário", cls: "bg-sev-baixo-bg text-sev-baixo ring-1 ring-inset ring-sev-baixo/30" },
-  P4: { label: "P4 · Eletivo", cls: "bg-secondary text-muted-foreground ring-1 ring-inset ring-border" },
+export const PRIORITY_LABEL: Record<Priority, string> = {
+  P1: "EMERGÊNCIA",
+  P2: "URGENTE",
+  P3: "PRIORITÁRIO",
+  P4: "ELETIVO",
 };
 
-export function PriorityBadge({ priority, short, className }: { priority: Priority | null; short?: boolean; className?: string }) {
+const PRIO_CLS: Record<Priority, string> = {
+  P1: "border-sev-alto bg-sev-alto text-on-sev",
+  P2: "border-sev-medio bg-sev-medio text-on-sev",
+  P3: "border-sev-baixo bg-transparent text-sev-baixo",
+  P4: "border-line2 bg-transparent text-muted-foreground",
+};
+
+/** Chip de prioridade (P1–P4), opcionalmente com o rótulo ao lado. */
+export function PriorityBadge({
+  priority,
+  withLabel,
+  className,
+}: {
+  priority: Priority | null;
+  withLabel?: boolean;
+  className?: string;
+}) {
   if (!priority) return null;
-  const p = PRIO[priority];
+  const chip = (
+    <span className={cn("inline-flex rounded-[4px] border px-2 py-[3px] font-mono text-xs leading-[1.3] font-semibold", PRIO_CLS[priority], className)}>
+      {priority}
+    </span>
+  );
+  if (!withLabel) return chip;
   return (
-    <span className={cn("inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold tracking-wide", p.cls, className)}>
-      {short ? priority : p.label}
+    <span className="inline-flex items-center gap-2.5">
+      {chip}
+      <span className="font-mono text-[11px] tracking-[0.1em] text-muted-foreground">{PRIORITY_LABEL[priority]}</span>
     </span>
   );
 }
@@ -43,21 +48,37 @@ export const STATUS_LABEL: Record<RequestStatus, string> = {
   negado: "Negado",
 };
 
-export function StatusBadge({ status }: { status: RequestStatus }) {
+const STATUS_CLS: Record<RequestStatus, string> = {
+  rascunho: "border-dashed border-line2 bg-transparent text-muted-foreground",
+  enviado: "border-line2 bg-transparent text-muted-foreground",
+  complemento_solicitado: "border-primary bg-primary-soft text-primary",
+  aprovado: "border-primary bg-primary text-primary-foreground",
+  negado: "border-line bg-panel2 text-muted-foreground",
+};
+
+const STATUS_SIZE = {
+  sm: "h-5 px-1.5 text-[9.5px]",
+  md: "h-[22px] px-2 text-[10.5px]",
+  lg: "h-[26px] px-2.5 text-[11px]",
+};
+
+export function StatusBadge({ status, size = "md", className }: { status: RequestStatus; size?: keyof typeof STATUS_SIZE; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium",
-        status === "complemento_solicitado" && "border-foreground/20 bg-foreground text-background",
-        status !== "complemento_solicitado" && "bg-card text-muted-foreground",
+        "inline-flex shrink-0 items-center rounded-[4px] border font-mono tracking-[0.08em] whitespace-nowrap uppercase",
+        STATUS_CLS[status],
+        STATUS_SIZE[size],
+        className,
       )}
     >
-      {status === "aprovado" && <span className="size-1.5 rounded-full bg-foreground" />}
       {STATUS_LABEL[status]}
     </span>
   );
 }
 
+export const BAND_LABEL: Record<News2Band, string> = { alto: "ALTO", medio: "MÉDIO", baixo: "BAIXO" };
+
 export function bandLabel(b: News2Band) {
-  return BAND[b].label;
+  return `Risco ${BAND_LABEL[b].toLowerCase()}`;
 }

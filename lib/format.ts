@@ -24,3 +24,20 @@ export function timeAgo(iso: string) {
 }
 
 export const num = (v: number) => v.toLocaleString("pt-BR");
+
+export const pad2 = (n: number) => String(Math.max(0, Math.floor(n))).padStart(2, "0");
+
+/** Minutos → "HH:MM" (estilo monitor). */
+export const hhmm = (min: number) => `${pad2(min / 60)}:${pad2(min % 60)}`;
+
+/** Minutos entre duas datas ISO (ou até agora). */
+export const minutesBetween = (from: string, to?: string | null) =>
+  Math.max(0, Math.floor(((to ? new Date(to).getTime() : Date.now()) - new Date(from).getTime()) / 60000));
+
+/** "42 min" · "1h 05" */
+export const durationShort = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h ${pad2(min % 60)}`);
+
+export const fmtDayMonth = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: TZ });
+
+/** "23/11 21:40" — carimbo compacto para a interface. */
+export const fmtStamp = (iso: string) => fmtDateTime(iso).replace(",", "");
