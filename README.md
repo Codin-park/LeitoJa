@@ -1,37 +1,102 @@
-trigger deplyment
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LeitoJá
 
-## Getting Started
+**Pedidos de vaga hospitalar completos e verificáveis, montados por IA a partir do prontuário, e uma fila de regulação em tempo real ordenada por gravidade.**
 
-First, run the development server:
+🔗 **Acesse:** https://leitoja.vercel.app
+
+> Todos os pacientes são **fictícios** (gerados por script). Nenhum dado real de paciente é usado.
+
+---
+
+## Para o júri: como testar
+
+### Contas de teste
+
+| Perfil | E-mail | Senha | O que faz |
+| --- | --- | --- | --- |
+| **Hospital Solicitante** | `solicitante@leitoja.test` | `LeitoJa-demo-2026` | Vê os pacientes do seu hospital, gera e envia pedidos de vaga |
+| **Central de Regulação** | `central@leitoja.test` | `LeitoJa-demo-2026` | Vê a fila de pedidos e aprova, nega ou pede complemento |
+
+Na tela de login também há botões **"Contas de demonstração"** que entram com um clique.
+
+> **Não há cadastro aberto, de propósito:** num sistema de regulação, o acesso é concedido pela secretaria de saúde, com perfil e hospital definidos. Se qualquer pessoa pudesse se cadastrar, poderia se passar por regulador.
+
+> **Dica:** abra o Solicitante numa janela normal e a Central numa **janela anônima**, lado a lado. Assim dá para ver o pedido chegando na fila em tempo real. O mesmo navegador só guarda uma sessão por vez.
+
+### Roteiro de 5 minutos
+
+1. **Entre como Solicitante.** A lista mostra os pacientes internados do hospital, com NEWS2 e sinais vitais.
+2. **Abra um paciente** e veja o prontuário (evoluções escritas com abreviações, como na vida real), o NEWS2 e o **risco de sepse**.
+3. **Clique em "Gerar pedido de vaga".** Em 10 a 40 segundos a IA monta o pedido: motivo, especialidade, tipo de leito, prioridade, resumo clínico, exames e pendências.
+4. **Clique nas fontes** ao lado de cada frase do resumo: aparece o trecho original do prontuário de onde ela saiu.
+5. **Edite o que quiser e envie para a central.**
+6. **Na janela da Central**, o pedido aparece na fila sem recarregar a página, já posicionado pela gravidade.
+7. **Abra o pedido e decida:** aprovar (escolhendo o hospital de destino), negar (motivo obrigatório) ou pedir complemento (a pergunta volta para o solicitante, que responde e devolve o pedido à fila).
+8. **Veja o Painel:** tempo médio até a decisão, % aprovados e negados, motivos de negativa.
+
+---
+
+## O problema
+
+Hospitais pequenos pedem vaga em hospitais maiores por meio de uma central de regulação. O médico regulador recebe pedidos incompletos e confusos, demora para analisar e muitas vezes devolve ou nega por falta de informação.
+
+## A solução
+
+- **Pedido completo na origem:** a IA lê o prontuário e monta o pedido estruturado, apontando o que falta para ele ser aprovado (ex.: "falta gasometria recente") **antes** do envio.
+- **IA verificável:** cada afirmação do resumo cita o trecho do prontuário de onde saiu. O sistema confere se a citação existe de verdade; frase sem fonte válida é descartada. A IA nunca inventa dado.
+- **Gravidade calculada, não opinada:** o NEWS2 é calculado pelo sistema a partir dos sinais vitais (tabela oficial do Royal College of Physicians), nunca pela IA.
+- **Fila por gravidade e em tempo real:** prioridade → NEWS2 → tempo de espera.
+- **A IA sugere, o médico decide:** o solicitante revisa e edita tudo; quem aprova ou nega é sempre o regulador.
+
+## Risco de sepse (machine learning)
+
+Modelo de *gradient boosting* treinado com dados **reais** de 40.336 pacientes de UTI da base pública [PhysioNet/CinC Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/) (Reyna et al., 2019, licença CC BY 4.0). Estima a chance de sepse em curso ou nas próximas 6 horas usando só dados que o prontuário já tem: sinais vitais, lactato, leucócitos, creatinina, gasometria, glicemia, idade e sexo.
+
+| Métrica | Resultado |
+| --- | --- |
+| AUROC em pacientes nunca vistos | 0,75 |
+| AUROC em outro sistema hospitalar | 0,74 |
+| Sepse na faixa "alto" (5% dos casos) | 4× mais frequente que a média |
+
+É **experimental**: o modelo foi treinado em UTIs dos EUA e não foi validado em pacientes brasileiros. Por isso aparece só como informação ao lado do NEWS2 e **não altera a ordem da fila**. O modelo roda dentro do próprio site, em TypeScript, sem servidor Python.
+
+## Tecnologia
+
+- **Next.js 15** (App Router) + TypeScript + Tailwind + shadcn/ui
+- **Supabase:** Postgres, autenticação, Realtime e regras de acesso por perfil (RLS): o hospital só vê os próprios pacientes; a central só vê pedidos enviados
+- **Vercel AI SDK** + **Google Gemini** com saída estruturada (`generateObject` + zod)
+- **scikit-learn** para treinar o modelo de sepse (pasta `ml/`)
+- Prontuário em formato inspirado em **FHIR** (Patient, Observation, Condition, MedicationStatement)
+- Deploy na **Vercel**
+
+## Rodar localmente
+
+```bash
+npm install
+cp .env.example .env.local   # preencha as chaves do Supabase e do Gemini
+```
+
+1. No SQL Editor do Supabase, rode em ordem os arquivos de `supabase/migrations/` (`0001`, `0002`, `0003`).
+2. Popule o banco e crie as contas de teste:
+
+```bash
+npm run seed
+```
+
+3. Suba o servidor:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Outros comandos:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `npm test`: testes (NEWS2 e modelo de sepse)
+- `npm run seed:users`: recria só as contas de teste, sem apagar dados
+- Treinar o modelo de sepse de novo: `python3 -m venv ml/.venv && ml/.venv/bin/pip install scikit-learn pandas numpy`, depois `python3 -I ml/download.py ml/data/raw` e `ml/.venv/bin/python -I ml/train.py ml/data/raw lib/ml/sepsis-model.json`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Limitações conhecidas
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Dados de pacientes fictícios; o modelo de sepse usa dados reais, mas de outro país.
+- Sem integração com prontuário eletrônico nem com o SISREG (proposta futura, via FHIR).
+- O LeitoJá não cria leito: a negativa por falta de vaga continua existindo. A promessa é decidir mais rápido e negar menos por falta de informação.
