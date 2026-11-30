@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getHospitals, getRequest } from "@/lib/queries";
 import { segmentRecord } from "@/lib/prontuario/segment";
+import { sepsisRisk } from "@/lib/ml/sepsis";
 import { PatientLine } from "@/components/clinical";
 import { RequestEditor } from "@/components/request-editor";
 import { RequestBody, RequestHeadline } from "@/components/request-parts";
@@ -38,7 +39,7 @@ export default async function SolicitanteRequestPage({ params }: { params: Promi
 
       <div className="mt-5 space-y-4">
         {r.status === "rascunho" ? (
-          <RequestEditor r={r} segments={segments} />
+          <RequestEditor r={r} segments={segments} sepsis={sepsisRisk(patient)} />
         ) : (
           <>
             {r.status === "complemento_solicitado" && lastQuestion && <ComplementReply id={r.id} question={lastQuestion} />}
@@ -57,7 +58,7 @@ export default async function SolicitanteRequestPage({ params }: { params: Promi
               </div>
             )}
             <RequestHeadline r={r} />
-            <RequestBody r={r} segments={segments} events={events} />
+            <RequestBody r={r} segments={segments} events={events} sepsis={sepsisRisk(patient)} />
           </>
         )}
       </div>

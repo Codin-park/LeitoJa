@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getHospitals, getPatients, getRequests, sortQueue } from "@/lib/queries";
 import { ageFrom } from "@/lib/format";
+import { sepsisRisk } from "@/lib/ml/sepsis";
 import { QueueList, type QueueItem } from "@/components/queue-list";
 import { LiveRefresh } from "@/components/live-refresh";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ export default async function CentralPage({ searchParams }: { searchParams: Prom
       patient_name: p.patient.name[0].text,
       patient_age: ageFrom(p.patient.birthDate),
       origin: hById.get(r.origin_hospital_id) ?? "",
+      sepsis_band: sepsisRisk(p)?.band ?? null,
     };
   });
 

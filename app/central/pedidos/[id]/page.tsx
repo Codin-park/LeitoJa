@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getHospitals, getRequest } from "@/lib/queries";
 import { segmentRecord } from "@/lib/prontuario/segment";
+import { sepsisRisk } from "@/lib/ml/sepsis";
 import { PatientLine } from "@/components/clinical";
 import { RequestBody, RequestHeadline } from "@/components/request-parts";
 import { DecisionPanel } from "@/components/decision-panel";
@@ -62,7 +63,7 @@ export default async function CentralRequestPage({ params }: { params: Promise<{
             Negado: <span className="font-semibold">{DENIAL_REASONS.find((d) => d.code === r.denial_reason_code)?.label}</span> — {r.denial_reason_text}
           </p>
         )}
-        <RequestBody r={r} segments={segments} events={events} />
+        <RequestBody r={r} segments={segments} events={events} sepsis={sepsisRisk(patient)} />
       </div>
     </div>
   );

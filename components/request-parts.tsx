@@ -6,6 +6,8 @@ import type { News2Param } from "@/lib/news2";
 import type { PendingItem, RequestEvent, TransferRequest } from "@/lib/types";
 import { fmtDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { SepsisPanel } from "./sepsis-panel";
+import type { SepsisRisk } from "@/lib/ml/sepsis";
 
 export function PendingList({ items }: { items: PendingItem[] }) {
   if (!items.length)
@@ -68,7 +70,7 @@ export function RequestHeadline({ r }: { r: TransferRequest }) {
 }
 
 /** Pedido completo, somente leitura (usado pela central e pelo solicitante após o envio). */
-export function RequestBody({ r, segments, events }: { r: TransferRequest; segments: SegmentMap; events: RequestEvent[] }) {
+export function RequestBody({ r, segments, events, sepsis }: { r: TransferRequest; segments: SegmentMap; events: RequestEvent[]; sepsis: SepsisRisk | null }) {
   const breakdown = r.news2_breakdown as { params: News2Param[] } | null;
   const open = r.pending_items.filter((p) => !p.resolved).length;
   return (
@@ -105,6 +107,10 @@ export function RequestBody({ r, segments, events }: { r: TransferRequest; segme
             measuredAt={(r.vitals_snapshot as { measuredAt?: string }).measuredAt}
             segments={segments}
           />
+        </Panel>
+        <Panel>
+          <SectionTitle>Risco de sepse</SectionTitle>
+          <SepsisPanel risk={sepsis} />
         </Panel>
         <Panel>
           <SectionTitle aside={open > 0 && <span className="flex items-center gap-1 text-xs font-medium"><CircleAlert className="size-3.5" />{open} em aberto</span>}>

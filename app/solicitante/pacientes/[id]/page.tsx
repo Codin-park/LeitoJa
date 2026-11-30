@@ -9,6 +9,8 @@ import { RecordTabs } from "@/components/record-tabs";
 import { GenerateButton } from "@/components/generate-button";
 import { StatusBadge } from "@/components/severity";
 import { timeAgo } from "@/lib/format";
+import { sepsisRisk } from "@/lib/ml/sepsis";
+import { SepsisPanel } from "@/components/sepsis-panel";
 import { requireUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -62,6 +64,11 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
           <Panel>
             <SectionTitle>Gravidade agora</SectionTitle>
             <News2Panel score={news2?.score ?? null} band={news2?.band ?? null} params={news2?.params ?? []} measuredAt={news2?.measuredAt} segments={segments} />
+          </Panel>
+
+          <Panel>
+            <SectionTitle>Risco de sepse</SectionTitle>
+            <SepsisPanel risk={sepsisRisk(record)} />
           </Panel>
 
           {requests.filter((r) => r.status === "aprovado" || r.status === "negado").length > 0 && (

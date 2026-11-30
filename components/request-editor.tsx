@@ -13,6 +13,8 @@ import { discardDraft, sendRequest } from "@/app/actions/pedidos";
 import { BED_TYPES, SPECIALTIES, type Claim, type PendingItem, type Priority, type TransferRequest } from "@/lib/types";
 import type { News2Param } from "@/lib/news2";
 import { cn } from "@/lib/utils";
+import { SepsisPanel } from "./sepsis-panel";
+import type { SepsisRisk } from "@/lib/ml/sepsis";
 
 const PRIORITIES: { v: Priority; label: string; hint: string }[] = [
   { v: "P1", label: "P1", hint: "Emergência" },
@@ -21,7 +23,7 @@ const PRIORITIES: { v: Priority; label: string; hint: string }[] = [
   { v: "P4", label: "P4", hint: "Eletivo" },
 ];
 
-export function RequestEditor({ r, segments }: { r: TransferRequest; segments: SegmentMap }) {
+export function RequestEditor({ r, segments, sepsis }: { r: TransferRequest; segments: SegmentMap; sepsis: SepsisRisk | null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [reason, setReason] = useState(r.reason ?? "");
@@ -39,20 +41,21 @@ export function RequestEditor({ r, segments }: { r: TransferRequest; segments: S
 
   function send() {
     start(async () => {
-      try {
-        await sendRequest(r.id, { reason, specialty, bed_type: bedType, priority, summary_claims: claims, pending_items: items });
-        toast.success("Pedido enviado à central de regulação");
-        router.refresh();
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Erro ao enviar");
-      }
+      const res = await sendRequest(r.id, { reason, specialty, bed_type: bedType, priority, summary_claims: claims, pending_items: items });
+      if (res.ok) toast.success("Pedido enviado à central de regulação");
+      else toast.error(res.error);
+      router.refresh();
     });
   }
 
   function discard() {
     start(async () => {
-      await discardDraft(r.id);
-      router.push(`/solicitante/pacientes/${r.patient_id}`);
+      const res = await discardDraft(r.id);
+      if (res.ok) router.push(`/solicitante/pacientes/${r.patient_id}`);
+      else {
+        toast.error(res.error);
+        router.refresh();
+      }
     });
   }
 
@@ -198,6 +201,11 @@ export function RequestEditor({ r, segments }: { r: TransferRequest; segments: S
             measuredAt={(r.vitals_snapshot as { measuredAt?: string }).measuredAt}
             segments={segments}
           />
+        </Panel>
+
+        <Panel>
+          <SectionTitle>Risco de sepse</SectionTitle>
+          <SepsisPanel risk={sepsis} />
         </Panel>
       </div>
     </div>

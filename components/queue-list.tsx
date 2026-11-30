@@ -6,6 +6,7 @@ import { Clock, CircleAlert } from "lucide-react";
 import { News2Badge, PriorityBadge, StatusBadge } from "./severity";
 import { TimeAgo } from "./time-ago";
 import { cn } from "@/lib/utils";
+import type { SepsisBand } from "@/lib/ml/sepsis";
 import type { Priority, News2Band, RequestStatus, Claim } from "@/lib/types";
 
 export type QueueItem = {
@@ -23,6 +24,7 @@ export type QueueItem = {
   patient_name: string;
   patient_age: number;
   origin: string;
+  sepsis_band: SepsisBand | null;
 };
 
 const EDGE: Record<string, string> = {
@@ -63,6 +65,11 @@ export function QueueList({ items, empty }: { items: QueueItem[]; empty: string 
             <div className="flex flex-wrap items-center gap-2">
               <PriorityBadge priority={it.priority} />
               <News2Badge score={it.news2_score} band={it.news2_band} />
+              {it.sepsis_band && it.sepsis_band !== "baixo" && (
+                <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground" title="Risco de sepse (experimental)">
+                  Sepse {it.sepsis_band}
+                </span>
+              )}
               {it.status !== "enviado" && <StatusBadge status={it.status} />}
               {it.sent_at && it.status === "enviado" && (
                 <span className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">

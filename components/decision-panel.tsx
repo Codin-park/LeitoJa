@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { approveRequest, denyRequest, requestComplement } from "@/app/actions/pedidos";
+import { approveRequest, denyRequest, requestComplement, type ActionResult } from "@/app/actions/pedidos";
 import { DENIAL_REASONS, type Hospital } from "@/lib/types";
 
 type Mode = "aprovar" | "negar" | "complemento" | null;
@@ -23,15 +23,20 @@ export function DecisionPanel({ id, specialty, destinations }: { id: string; spe
   const [code, setCode] = useState("");
   const [text, setText] = useState("");
 
-  const run = (fn: () => Promise<void>, msg: string) =>
+  const run = (fn: () => Promise<ActionResult>, msg: string) =>
     start(async () => {
-      try {
-        await fn();
+      const res = await fn();
+      if (res.ok) {
         toast.success(msg);
         setMode(null);
         router.push("/central");
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Erro");
+        return;
+      }
+      toast.error(res.error);
+      // Se outro regulador decidiu antes, fecha o diálogo e mostra o estado atual do pedido.
+      if (res.error.startsWith("Outro regulador")) {
+        setMode(null);
+        router.refresh();
       }
     });
 

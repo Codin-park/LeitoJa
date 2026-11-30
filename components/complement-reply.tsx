@@ -28,13 +28,10 @@ export function ComplementReply({ id, question }: { id: string; question: string
           disabled={pending || !answer.trim()}
           onClick={() =>
             start(async () => {
-              try {
-                await answerComplement(id, answer);
-                toast.success("Resposta enviada. O pedido voltou para a fila.");
-                router.refresh();
-              } catch (e) {
-                toast.error(e instanceof Error ? e.message : "Erro ao responder");
-              }
+              const res = await answerComplement(id, answer);
+              if (res.ok) toast.success("Resposta enviada. O pedido voltou para a fila.");
+              else toast.error(res.error);
+              router.refresh();
             })
           }
         >
