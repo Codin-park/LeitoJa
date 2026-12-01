@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getHospitals, getRequest } from "@/lib/queries";
 import { segmentRecord } from "@/lib/prontuario/segment";
+import { sepsisRisk } from "@/lib/ml/sepsis";
 import { PatientHeader } from "@/components/clinical";
 import { RequestEditor } from "@/components/request-editor";
 import { RequestBody, RequestHeader, StateInfo } from "@/components/request-parts";
@@ -33,7 +34,7 @@ export default async function SolicitanteRequestPage({ params }: { params: Promi
       {r.status === "rascunho" ? (
         <>
           <PatientHeader record={patient} hospital={origin} aside={<StatusBadge status="rascunho" size="lg" />} />
-          <RequestEditor r={r} segments={segments} />
+          <RequestEditor r={r} segments={segments} sepsis={sepsisRisk(patient)} />
         </>
       ) : (
         <>
@@ -55,7 +56,7 @@ export default async function SolicitanteRequestPage({ params }: { params: Promi
               tone="muted"
             />
           )}
-          <RequestBody r={r} segments={segments} events={events} origin={origin} />
+          <RequestBody r={r} segments={segments} events={events} origin={origin} sepsis={sepsisRisk(patient)} />
         </>
       )}
     </div>

@@ -1,5 +1,7 @@
 import { ExamList } from "./clinical";
 import { News2Card } from "./monitor";
+import { SepsisCard } from "./sepsis-panel";
+import type { SepsisRisk } from "@/lib/ml/sepsis";
 import { Panel, SectionLabel } from "./page-head";
 import { PriorityBadge, StatusBadge } from "./severity";
 import { SourceChip, type SegmentMap } from "./source-chip";
@@ -117,7 +119,7 @@ export function Timeline({ events, origin }: { events: RequestEvent[]; origin?: 
 }
 
 /** Pedido completo, somente leitura (usado pela central e pelo solicitante após o envio). */
-export function RequestBody({ r, segments, events, origin }: { r: TransferRequest; segments: SegmentMap; events: RequestEvent[]; origin?: string }) {
+export function RequestBody({ r, segments, events, origin, sepsis }: { r: TransferRequest; segments: SegmentMap; events: RequestEvent[]; origin?: string; sepsis: SepsisRisk | null }) {
   const breakdown = r.news2_breakdown as { params: News2Param[] } | null;
   const open = r.pending_items.filter((p) => !p.resolved).length;
   return (
@@ -168,6 +170,7 @@ export function RequestBody({ r, segments, events, origin }: { r: TransferReques
           measuredAt={(r.vitals_snapshot as { measuredAt?: string }).measuredAt}
           suffix="calculado pelo sistema"
         />
+        <SepsisCard risk={sepsis} />
         <div className="flex flex-col gap-3 rounded-[10px] border bg-card p-[18px]">
           <SectionLabel aside={open > 0 && <span className="font-mono text-[11px] tracking-[0.08em] text-sev-medio">{pad2(open)} EM ABERTO</span>}>
             Pendências

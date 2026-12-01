@@ -36,6 +36,7 @@ const STEPS = [
 
 const FEATURES = [
   { k: "NEWS2", t: "Escore de gravidade calculado pelo sistema a partir dos sinais vitais, nunca pela IA." },
+  { k: "SEPSE", t: "Demonstração de machine learning: risco estimado por um modelo treinado com 15.000 pacientes fictícios. Por serem dados inventados, o modelo só decora a regra do gerador (overfitting) e não tem valor clínico." },
   { k: "ACESSO", t: "Cada hospital vê só os próprios pacientes; a central vê só pedidos enviados. Sem cadastro aberto." },
   { k: "PAINEL", t: "Tempo médio até a decisão, taxa de aprovação e motivos de negativa mais comuns." },
 ];

@@ -6,6 +6,8 @@ import { Check, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { ExamList } from "./clinical";
 import { News2Compact } from "./monitor";
+import { SepsisCard } from "./sepsis-panel";
+import type { SepsisRisk } from "@/lib/ml/sepsis";
 import { Panel, SectionLabel } from "./page-head";
 import { PriorityBadge, PRIORITY_LABEL } from "./severity";
 import { SourceChip, type SegmentMap } from "./source-chip";
@@ -17,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 const PRIORITIES: Priority[] = ["P1", "P2", "P3", "P4"];
 
-export function RequestEditor({ r, segments }: { r: TransferRequest; segments: SegmentMap }) {
+export function RequestEditor({ r, segments, sepsis }: { r: TransferRequest; segments: SegmentMap; sepsis: SepsisRisk | null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [reason, setReason] = useState(r.reason ?? "");
@@ -219,6 +221,7 @@ export function RequestEditor({ r, segments }: { r: TransferRequest; segments: S
             </div>
           </div>
           <News2Compact score={r.news2_score} band={r.news2_band} params={breakdown?.params ?? []} />
+          <SepsisCard risk={sepsis} />
         </aside>
       </div>
     </>
