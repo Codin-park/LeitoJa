@@ -11,6 +11,7 @@ config({ path: ".env.local" });
 
 import { faker } from "@faker-js/faker/locale/pt_BR";
 import { createClient } from "@supabase/supabase-js";
+import { pathToFileURL } from "node:url";
 import { upsertDemoUsers } from "./demo-users";
 import {
   LOINC,
@@ -425,7 +426,7 @@ const SCENARIOS: Scenario[] = [
 
 const AUTHORS = ["Dr. R. Mendes", "Dra. C. Albuquerque", "Dr. P. Siqueira", "Dra. L. Navarro", "Dr. T. Oliveira"];
 
-async function main() {
+export async function seed() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("Defina NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY em .env.local");
@@ -532,7 +533,9 @@ async function main() {
   await upsertDemoUsers(db);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  seed().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

@@ -93,6 +93,7 @@ npm run dev
 
 Outros comandos:
 
+- `npm run seed:demo`: **recria a demonstração inteira** (pacientes, contas e uma fila de 8 pedidos com prioridades P1 a P4, gerados pela IA). Apaga os dados atuais; leva ~30 s
 - `npm test`: testes (NEWS2 e modelo de sepse)
 - `npm run seed:users`: recria só as contas de teste, sem apagar dados
 - Treinar o modelo de sepse de novo: `python3 -m venv ml/.venv && ml/.venv/bin/pip install scikit-learn pandas numpy`, depois `python3 -I ml/download.py ml/data/raw` e `ml/.venv/bin/python -I ml/train.py ml/data/raw lib/ml/sepsis-model.json`
