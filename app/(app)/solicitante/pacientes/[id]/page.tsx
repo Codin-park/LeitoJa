@@ -6,8 +6,6 @@ import { PatientHeader } from "@/components/clinical";
 import { RecordTabs } from "@/components/record-tabs";
 import { RequestCard } from "@/components/generate-button";
 import { News2Card } from "@/components/monitor";
-import { SepsisCard } from "@/components/sepsis-panel";
-import { sepsisRisk } from "@/lib/ml/sepsis";
 import { BackLink } from "@/components/page-head";
 import { StatusBadge } from "@/components/severity";
 import { LiveRefresh } from "@/components/live-refresh";
@@ -49,7 +47,6 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
             measuredAt={news2?.measuredAt}
             showNews2Label
           />
-          <SepsisCard risk={sepsisRisk(record)} />
           {previous.length > 0 && (
             <div className="flex flex-col gap-2 rounded-[10px] border bg-card p-[18px]">
               <span className="label-mono">Pedidos anteriores</span>

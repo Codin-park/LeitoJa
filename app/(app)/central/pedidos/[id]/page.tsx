@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { getHospitals, getRequest } from "@/lib/queries";
 import { segmentRecord } from "@/lib/prontuario/segment";
-import { sepsisRisk } from "@/lib/ml/sepsis";
 import { RequestBody, RequestHeader, StateInfo } from "@/components/request-parts";
 import { DecisionPanel } from "@/components/decision-panel";
 import { BackLink } from "@/components/page-head";
@@ -51,7 +50,7 @@ export default async function CentralRequestPage({ params }: { params: Promise<{
         />
       )}
 
-      <RequestBody r={r} segments={segments} events={events} origin={origin} sepsis={sepsisRisk(patient)} />
+      <RequestBody r={r} segments={segments} events={events} origin={origin} />
     </div>
   );
 }

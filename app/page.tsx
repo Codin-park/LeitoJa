@@ -36,7 +36,6 @@ const STEPS = [
 
 const FEATURES = [
   { k: "NEWS2", t: "Escore de gravidade calculado pelo sistema a partir dos sinais vitais, nunca pela IA." },
-  { k: "SEPSE", t: "Risco experimental estimado por um modelo treinado em 40.336 pacientes reais de UTI (PhysioNet 2019, AUROC 0,75)." },
   { k: "ACESSO", t: "Cada hospital vê só os próprios pacientes; a central vê só pedidos enviados. Sem cadastro aberto." },
   { k: "PAINEL", t: "Tempo médio até a decisão, taxa de aprovação e motivos de negativa mais comuns." },
 ];
@@ -132,7 +131,7 @@ export default function LandingPage() {
             ))}
           </div>
           <p className="text-[13.5px] text-muted-foreground">
-            A IA sugere; quem decide é sempre um médico. O LeitoJá complementa o sistema oficial de regulação, não o substitui.
+            O LeitoJá não faz diagnóstico nem prescrição: a IA organiza o pedido e quem decide é sempre um médico. Complementa o sistema oficial de regulação, não o substitui.
           </p>
         </section>
 
@@ -172,13 +171,7 @@ export default function LandingPage() {
       <footer className="border-t px-4 py-8 font-mono text-[11.5px] tracking-[0.06em] text-muted-foreground min-[720px]:px-8">
         <div className="mx-auto flex max-w-[1120px] flex-wrap justify-between gap-3">
           <span>LEITOJÁ · PACIENTES FICTÍCIOS · NÃO USAR COM DADOS REAIS</span>
-          <span>
-            MODELO DE SEPSE:{" "}
-            <a href="https://physionet.org/content/challenge-2019/1.0.0/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
-              PHYSIONET/CINC 2019
-            </a>{" "}
-            (CC BY 4.0)
-          </span>
+          <span>A IA ORGANIZA O PEDIDO · QUEM DECIDE É O MÉDICO</span>
         </div>
       </footer>
     </div>

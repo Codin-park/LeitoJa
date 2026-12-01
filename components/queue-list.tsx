@@ -2,8 +2,6 @@ import Link from "next/link";
 import { PriorityBadge, PRIORITY_LABEL, STATUS_LABEL } from "./severity";
 import { News2Bars, News2Readout, VitalsRow, cardBorder } from "./monitor";
 import { Elapsed } from "./time-ago";
-import { SepsisTag } from "./sepsis-panel";
-import type { SepsisBand } from "@/lib/ml/sepsis";
 import { cn } from "@/lib/utils";
 import type { News2Param } from "@/lib/news2";
 import type { Priority, News2Band, RequestStatus } from "@/lib/types";
@@ -25,7 +23,6 @@ export type QueueItem = {
   patient_age: number;
   patient_sex: "M" | "F";
   origin: string;
-  sepsis_band: SepsisBand | null;
 };
 
 export function QueueList({ items, empty }: { items: QueueItem[]; empty: { title: string; sub: string } }) {
@@ -54,7 +51,6 @@ export function QueueList({ items, empty }: { items: QueueItem[]; empty: { title
                 >
                   {waiting ? (it.priority ? PRIORITY_LABEL[it.priority] : "") : STATUS_LABEL[it.status]}
                 </span>
-                <SepsisTag band={it.sepsis_band} />
                 {it.sent_at && (
                   <span className={cn("ml-auto font-mono text-[13px]", waiting ? "text-foreground" : "text-muted-foreground")} title="Tempo de espera">
                     <Elapsed from={it.sent_at} to={it.decided_at} />
