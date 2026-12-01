@@ -35,6 +35,7 @@ export async function middleware(req: NextRequest) {
     return r;
   };
 
+  if (path === "/") return res; // página pública do projeto
   if (path === "/login") return role ? go(home) : res;
   if (!role) return path.startsWith("/api/") ? NextResponse.json({ error: "Não autenticado" }, { status: 401 }) : go("/login");
 

@@ -2,7 +2,8 @@
 
 **Pedidos de vaga hospitalar completos e verificáveis, montados por IA a partir do prontuário, e uma fila de regulação em tempo real ordenada por gravidade.**
 
-🔗 **Acesse:** https://leitoja.vercel.app
+🔗 **Página do projeto:** https://leitoja.vercel.app (explica o que o LeitoJá faz e para quem)
+🔐 **Entrar no sistema:** https://leitoja.vercel.app/login
 
 > Todos os pacientes são **fictícios** (gerados por script). Nenhum dado real de paciente é usado.
 

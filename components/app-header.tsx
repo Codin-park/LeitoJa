@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
-import { getUser } from "@/lib/auth";
+import { getUser, homeFor } from "@/lib/auth";
 import { getHospitals, getPatients, getRequests } from "@/lib/queries";
 import { signOut } from "@/app/actions/auth";
 import { hhmm, minutesBetween, pad2 } from "@/lib/format";
@@ -64,7 +64,7 @@ export async function AppHeader() {
 
   return (
     <header className="sticky top-0 z-40 flex h-14 min-w-0 items-center gap-2.5 border-b bg-background px-3 font-mono text-xs tracking-[0.08em] whitespace-nowrap min-[720px]:gap-5 min-[720px]:px-5">
-      <Link href="/" className="shrink-0 hover:no-underline" title={isCentral ? "Central de Regulação" : (hospital ?? undefined)}>
+      <Link href={homeFor(user.role)} className="shrink-0 hover:no-underline" title={isCentral ? "Central de Regulação" : (hospital ?? undefined)}>
         <span className="font-semibold">LEITOJÁ</span>
         <span className="hidden text-muted-foreground min-[720px]:inline"> / {profile}</span>
       </Link>
