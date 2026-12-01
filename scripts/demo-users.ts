@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 export const DEMO_USERS = [
   { email: "solicitante@leitoja.test", password: "LeitoJa-demo-2026", name: "Dr. Solicitante (teste)", role: "solicitante" as const },
   { email: "central@leitoja.test", password: "LeitoJa-demo-2026", name: "Regulação (teste)", role: "central" as const },
+  { email: "admin@leitoja.test", password: "LeitoJa-demo-2026", name: "Secretaria de Saúde (teste)", role: "admin" as const },
 ];
 
 // O solicitante de teste fica ligado a este hospital fictício.
@@ -22,7 +23,7 @@ export async function upsertDemoUsers(db: SupabaseClient) {
   const { data: list, error: lErr } = await db.auth.admin.listUsers({ perPage: 1000 });
   if (lErr) throw lErr;
   for (const u of DEMO_USERS) {
-    const app_metadata = u.role === "central" ? { role: "central" } : { role: "solicitante", hospital_id: h.id };
+    const app_metadata = u.role === "solicitante" ? { role: "solicitante", hospital_id: h.id } : { role: u.role };
     const existing = list.users.find((x) => x.email === u.email);
     const { error } = existing
       ? await db.auth.admin.updateUserById(existing.id, { password: u.password, app_metadata, user_metadata: { name: u.name } })

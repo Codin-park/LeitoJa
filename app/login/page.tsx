@@ -26,6 +26,7 @@ async function queueStats() {
 const DEMO: DemoAccount[] = [
   { label: "Hospital", sub: "Solicitante", email: "solicitante@leitoja.test", password: "LeitoJa-demo-2026" },
   { label: "Central", sub: "Regulação", email: "central@leitoja.test", password: "LeitoJa-demo-2026" },
+  { label: "Secretaria", sub: "Admin", email: "admin@leitoja.test", password: "LeitoJa-demo-2026" },
 ];
 
 export default async function LoginPage() {

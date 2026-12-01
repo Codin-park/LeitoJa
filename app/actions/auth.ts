@@ -15,11 +15,11 @@ export async function signIn(_: LoginState, form: FormData): Promise<LoginState>
   if (error || !data.user) return { error: "E-mail ou senha incorretos.", email };
 
   const role = data.user.app_metadata?.role;
-  if (role !== "solicitante" && role !== "central") {
+  if (role !== "solicitante" && role !== "central" && role !== "admin") {
     await supa.auth.signOut();
     return { error: "Esta conta não tem perfil de acesso ao LeitoJá.", email };
   }
-  redirect(role === "central" ? "/central" : "/solicitante");
+  redirect(role === "central" ? "/central" : role === "admin" ? "/admin" : "/solicitante");
 }
 
 export async function signOut() {

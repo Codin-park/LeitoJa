@@ -2,7 +2,10 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { userDb } from "./supabase/server";
 
-export type Role = "solicitante" | "central";
+export type Role = "solicitante" | "central" | "admin";
+
+/** Página inicial de cada perfil. */
+export const homeFor = (role: Role) => (role === "central" ? "/central" : role === "admin" ? "/admin" : "/solicitante");
 export type SessionUser = { id: string; email: string; name: string; role: Role; hospital_id: string | null };
 
 export async function getUser(): Promise<SessionUser | null> {
@@ -11,7 +14,7 @@ export async function getUser(): Promise<SessionUser | null> {
   const u = data.user;
   if (!u) return null;
   const role = u.app_metadata?.role as Role | undefined;
-  if (role !== "solicitante" && role !== "central") return null;
+  if (role !== "solicitante" && role !== "central" && role !== "admin") return null;
   return {
     id: u.id,
     email: u.email ?? "",
@@ -25,7 +28,7 @@ export async function getUser(): Promise<SessionUser | null> {
 export async function requireUser(role?: Role): Promise<SessionUser> {
   const user = await getUser();
   if (!user) redirect("/login");
-  if (role && user.role !== role) redirect(user.role === "central" ? "/central" : "/solicitante");
+  if (role && user.role !== role) redirect(homeFor(user.role));
   return user;
 }
 

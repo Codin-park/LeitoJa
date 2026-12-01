@@ -16,10 +16,11 @@
 | --- | --- | --- | --- |
 | **Hospital Solicitante** | `solicitante@leitoja.test` | `LeitoJa-demo-2026` | Vê os pacientes do seu hospital, gera e envia pedidos de vaga |
 | **Central de Regulação** | `central@leitoja.test` | `LeitoJa-demo-2026` | Vê a fila de pedidos e aprova, nega ou pede complemento |
+| **Secretaria de Saúde (admin)** | `admin@leitoja.test` | `LeitoJa-demo-2026` | Cria usuários (com perfil e hospital) e desativa acessos |
 
 Na tela de login também há botões **"Contas de demonstração"** que entram com um clique.
 
-> **Não há cadastro aberto, de propósito:** num sistema de regulação, o acesso é concedido pela secretaria de saúde, com perfil e hospital definidos. Se qualquer pessoa pudesse se cadastrar, poderia se passar por regulador.
+> **Não há cadastro aberto, de propósito:** num sistema de regulação, o acesso é concedido pela secretaria de saúde, com perfil e hospital definidos. Se qualquer pessoa pudesse se cadastrar, poderia se passar por regulador. Por isso existe o perfil **Secretaria (admin)**, que cria e desativa usuários.
 
 > **Dica:** abra o Solicitante numa janela normal e a Central numa **janela anônima**, lado a lado. Assim dá para ver o pedido chegando na fila em tempo real. O mesmo navegador só guarda uma sessão por vez.
 
@@ -33,6 +34,7 @@ Na tela de login também há botões **"Contas de demonstração"** que entram c
 6. **Na janela da Central**, o pedido aparece na fila sem recarregar a página, já posicionado pela gravidade.
 7. **Abra o pedido e decida:** aprovar (escolhendo o hospital de destino), negar (motivo obrigatório) ou pedir complemento (a pergunta volta para o solicitante, que responde e devolve o pedido à fila).
 8. **Veja o Painel:** tempo médio até a decisão, % aprovados e negados, motivos de negativa.
+9. **Entre como Secretaria (admin)** para ver a gestão de acessos: criar um usuário com perfil e hospital, e desativar o acesso de alguém.
 
 ---
 

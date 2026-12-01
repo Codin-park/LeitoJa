@@ -26,7 +26,8 @@ function initials(name: string) {
 
 type Counter = { k: string; v: string; cls?: string };
 
-async function countersFor(role: "central" | "solicitante"): Promise<Counter[]> {
+async function countersFor(role: "central" | "solicitante" | "admin"): Promise<Counter[]> {
+  if (role === "admin") return [];
   try {
     if (role === "central") {
       const reqs = await getRequests({ statuses: ["enviado", "complemento_solicitado"] });
@@ -56,9 +57,10 @@ export async function AppHeader() {
   const user = await getUser();
   if (!user) return null;
   const isCentral = user.role === "central";
+  const isAdmin = user.role === "admin";
   const [hospitals, counters] = await Promise.all([getHospitals().catch(() => []), countersFor(user.role)]);
   const hospital = user.hospital_id ? hospitals.find((h) => h.id === user.hospital_id)?.name : null;
-  const profile = isCentral ? "CENTRAL" : hospital ? acronym(hospital) : "HOSPITAL";
+  const profile = isAdmin ? "ADMIN" : isCentral ? "CENTRAL" : hospital ? acronym(hospital) : "HOSPITAL";
 
   return (
     <header className="sticky top-0 z-40 flex h-14 min-w-0 items-center gap-2.5 border-b bg-background px-3 font-mono text-xs tracking-[0.08em] whitespace-nowrap min-[720px]:gap-5 min-[720px]:px-5">
@@ -67,8 +69,14 @@ export async function AppHeader() {
         <span className="hidden text-muted-foreground min-[720px]:inline"> / {profile}</span>
       </Link>
       <nav className="flex h-full shrink-0 gap-1">
-        <NavLink href={isCentral ? "/central" : "/solicitante"}>{isCentral ? "FILA" : "PACIENTES"}</NavLink>
-        <NavLink href="/painel">PAINEL</NavLink>
+        {isAdmin ? (
+          <NavLink href="/admin">USUÁRIOS</NavLink>
+        ) : (
+          <>
+            <NavLink href={isCentral ? "/central" : "/solicitante"}>{isCentral ? "FILA" : "PACIENTES"}</NavLink>
+            <NavLink href="/painel">PAINEL</NavLink>
+          </>
+        )}
       </nav>
       <span className="ml-auto" />
       <div className="hidden min-w-0 shrink overflow-hidden text-muted-foreground min-[1080px]:flex min-[1080px]:gap-[22px]">

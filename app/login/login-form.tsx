@@ -49,7 +49,7 @@ export function LoginForm({ demo = [] }: { demo?: DemoAccount[] }) {
       {demo.length > 0 && (
         <div className="flex flex-col gap-3 border-t pt-[22px]">
           <span className="label-mono">Contas de demonstração</span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className={demo.length > 2 ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}>
             {demo.map((d) => (
               <button
                 key={d.email}
